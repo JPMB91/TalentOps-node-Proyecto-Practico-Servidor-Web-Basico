@@ -1,25 +1,25 @@
 // static-server.js - Servidor optimizado de archivos estáticos
-const fs = require('fs').promises;
-const path = require('path');
-const url = require('url')
-const { createReadStream } = require('fs');
+const fs = require("fs").promises;
+const path = require("path");
+const url = require("url");
+const { createReadStream } = require("fs");
 
 class StaticServer {
-  constructor(publicPath = './public') {
+  constructor(publicPath = "./public") {
     this.publicPath = publicPath;
     this.cache = new Map();
     this.mimeTypes = {
-      '.html': 'text/html',
-      '.css': 'text/css',
-      '.js': 'application/javascript',
-      '.json': 'application/json',
-      '.png': 'image/png',
-      '.jpg': 'image/jpeg',
-      '.jpeg': 'image/jpeg',
-      '.gif': 'image/gif',
-      '.svg': 'image/svg+xml',
-      '.ico': 'image/x-icon',
-      '.txt': 'text/plain'
+      ".html": "text/html",
+      ".css": "text/css",
+      ".js": "application/javascript",
+      ".json": "application/json",
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".gif": "image/gif",
+      ".svg": "image/svg+xml",
+      ".ico": "image/x-icon",
+      ".txt": "text/plain",
     };
   }
 
@@ -29,12 +29,12 @@ class StaticServer {
     const pathname = parsedUrl.pathname;
 
     // Solo servir rutas que empiecen con /static/
-    if (!pathname.startsWith('/static/')) {
+    if (!pathname.startsWith("/static/") && !pathname.startsWith("/uploads/")) {
       return false;
     }
 
     // Resolver ruta del archivo
-    const relativePath = pathname.replace('/static/', '');
+    const relativePath = pathname.replace("/static/", "");
     const filePath = path.join(this.publicPath, relativePath);
 
     try {
@@ -42,7 +42,7 @@ class StaticServer {
       const stat = await fs.stat(filePath);
 
       if (!stat.isFile()) {
-        return this.sendError(response, 404, 'Archivo no encontrado');
+        return this.sendError(response, 404, "Archivo no encontrado");
       }
 
       // Verificar que no está intentando acceder fuera de public/
@@ -50,17 +50,17 @@ class StaticServer {
       const publicPath = path.resolve(this.publicPath);
 
       if (!resolvedPath.startsWith(publicPath)) {
-        return this.sendError(response, 403, 'Acceso denegado');
+        return this.sendError(response, 403, "Acceso denegado");
       }
 
       // Headers de cache y tipo de contenido
       const ext = path.extname(filePath);
-      const contentType = this.mimeTypes[ext] || 'application/octet-stream';
+      const contentType = this.mimeTypes[ext] || "application/octet-stream";
 
       response.writeHead(200, {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=31536000', // 1 año
-        'Last-Modified': stat.mtime.toUTCString()
+        "Content-Type": contentType,
+        "Cache-Control": "public, max-age=31536000", // 1 año
+        "Last-Modified": stat.mtime.toUTCString(),
       });
 
       // Stream el archivo
@@ -68,17 +68,16 @@ class StaticServer {
       stream.pipe(response);
 
       return true;
-
     } catch (error) {
-      if (error.code === 'ENOENT') {
-        return this.sendError(response, 404, 'Archivo no encontrado');
+      if (error.code === "ENOENT") {
+        return this.sendError(response, 404, "Archivo no encontrado");
       }
-      return this.sendError(response, 500, 'Error interno del servidor');
+      return this.sendError(response, 500, "Error interno del servidor");
     }
   }
 
   sendError(response, statusCode, message) {
-    response.writeHead(statusCode, { 'Content-Type': 'application/json' });
+    response.writeHead(statusCode, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ error: message, status: statusCode }));
     return true;
   }

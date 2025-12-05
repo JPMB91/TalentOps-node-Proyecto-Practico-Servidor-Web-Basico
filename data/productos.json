@@ -1,1 +1,27 @@
-[{"id": 1, "nombre": "Laptop Gaming", "precio": 1200, "categoria": "Electrónica"}, {"id": 2, "nombre": "Mouse Inalámbrico", "precio": 50, "categoria": "Accesorios"}]
+[
+  {
+    "id": 1,
+    "nombre": "Laptop Gaming",
+    "precio": 1200,
+    "categoria": "Electrónica",
+    "imagen": "/uploads/msi-raider-ge78-hx-17-3-gaming-laptop-813504794.jpg"
+  },
+  {
+    "id": 2,
+    "nombre": "Mouse Inalámbrico",
+    "precio": 50,
+    "categoria": "Accesorios"
+  },
+  {
+    "id": 3,
+    "nombre": "Teclado Mecánico",
+    "precio": 150,
+    "categoria": "Accesorios"
+  },
+  {
+    "id": 4,
+    "nombre": "Monitor 27",
+    "precio": 300,
+    "categoria": "Electrónica"
+  }
+]

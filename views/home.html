@@ -10,6 +10,10 @@
   <div class="grid-productos">
     {{#each productos}}
     <div class="producto-card">
+      {{#if imagen}}
+      <img src="{{imagen}}" alt="{{nombre}}" class="producto-img" />
+      {{/if}}
+
       <h4>{{nombre}}</h4>
       <p class="precio">${{precio}}</p>
       <span class="categoria">{{categoria}}</span>

@@ -2,8 +2,12 @@
 const http = require("http");
 const Router = require("./router");
 const url = require("url");
+const path = require("path");
 const TemplateEngine = require("./templates");
 const StaticServer = require("./static-server");
+const Busboy = require("busboy");
+const fs = require("fs");              // <= aquí fs.readFileSync SÍ existe
+const fsp = fs.promises;
 const {
   logger,
   cors,
@@ -12,13 +16,8 @@ const {
   urlencodedParser,
 } = require("./middleware");
 
-// Datos de ejemplo
-const productos = [
-  { id: 1, nombre: "Laptop Gaming", precio: 1200, categoria: "Electrónica" },
-  { id: 2, nombre: "Mouse Inalámbrico", precio: 50, categoria: "Accesorios" },
-  { id: 3, nombre: "Teclado Mecánico", precio: 150, categoria: "Accesorios" },
-  { id: 4, nombre: 'Monitor 27"', precio: 300, categoria: "Electrónica" },
-];
+const productosPath = path.join(__dirname, "./data/productos.json");
+let productos = JSON.parse(fs.readFileSync(productosPath, "utf8"));
 
 // Inicializar componentes
 const router = new Router();
@@ -30,13 +29,22 @@ router.use(logger);
 router.use(cors);
 router.use(urlencodedParser);
 
+function guardarProductos() {
+  fs.writeFileSync(productosPath, JSON.stringify(productos, null, 2));
+}
+
+async function leerProductos() {
+  const data = await fsp.readFile(productosPath, "utf8");
+  return JSON.parse(data);
+}
+
 // Rutas principales
 router.get("/", async (context) => {
   const { response } = context;
 
   const html = await templates.render("home", {
     titulo: "Bienvenido a Mi Tienda",
-    productos: productos.slice(0, 3), // Mostrar 3 productos destacados
+    productos: await leerProductos(), // Mostrar 3 productos destacados
     fecha: new Date().toLocaleDateString("es-ES"),
   });
 
@@ -206,7 +214,48 @@ router.post("/login", async (context) => {
 
   response.writeHead(401, { "Content-Type": "text/html" });
   response.end(html);
-  console.log("BODY = ", body);
+});
+
+router.post("/productos/:id/imagen", async (ctx) => {
+  return new Promise((resolve, reject) => {
+    const busboy = Busboy({ headers: ctx.request.headers });
+
+    const id = parseInt(ctx.params.id);
+    const producto = productos.find((p) => p.id === id);
+
+    if (!producto) {
+      ctx.response.writeHead(404, { "Content-Type": "text/plain" });
+      ctx.response.end("Producto no encontrado");
+      return resolve();
+    }
+
+    busboy.on("file", (fieldname, file, info) => {
+      const { filename } = info;
+
+      const savePath = path.join(__dirname, "public", "uploads", filename);
+
+      const writeStream = fs.createWriteStream(savePath);
+      file.pipe(writeStream);
+
+      writeStream.on("close", () => {
+        producto.imagen = `/uploads/${filename}`;
+        guardarProductos();
+      });
+    });
+
+    busboy.on("finish", () => {
+      const id = ctx.params.id;
+      ctx.response.writeHead(302, {
+        Location: `/productos/${id}`,
+      });
+      ctx.response.end();
+      resolve();
+    });
+
+    busboy.on("error", reject);
+
+    ctx.request.pipe(busboy);
+  });
 });
 
 // Crear servidor
